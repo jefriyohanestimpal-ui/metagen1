@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AS·META — Adobe Stock Metadata Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#16140f;
+    --bg-panel:#1e1b14;
+    --bg-card:#221f18;
+    --bg-card-hover:#28251c;
+    --ink:#ede7d9;
+    --ink-dim:#a89f8c;
+    --ink-faint:#6b6455;
+    --safelight:#d9432e;
+    --safelight-dim:#8c2e22;
+    --grease:#e8b84b;
+    --grease-dim:#8a6a2a;
+    --line:#3a362c;
+    --line-soft:#2a271f;
+    --ok:#7a9d6f;
+    --font-display:'Bebas Neue', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg-void);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100vh;
+  }
+  ::selection{background:var(--safelight-dim);color:var(--ink);}
+
+  /* ---------- Header ---------- */
+  header.app-head{
+    padding:32px clamp(20px,4vw,56px) 20px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:baseline; gap:14px;}
+  .brand .mark{
+    font-family:var(--font-display);
+    font-size:40px;
+    letter-spacing:2px;
+    color:var(--ink);
+    line-height:1;
+  }
+  .brand .mark span{color:var(--safelight);}
+  .brand .tagline{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-faint);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    border-left:1px solid var(--line);
+    padding-left:14px;
+  }
+  .head-status{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-dim);
+    letter-spacing:.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--safelight);box-shadow:0 0 8px var(--safelight);animation:pulse 2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  main{padding:28px clamp(20px,4vw,56px) 100px;}
+
+  /* ---------- Upload zone ---------- */
+  .dropzone{
+    border:1px dashed var(--line);
+    border-radius:2px;
+    padding:36px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+    background:linear-gradient(180deg, rgba(217,67,46,0.02), transparent);
+    position:relative;
+  }
+  .dropzone:hover, .dropzone.drag{
+    border-color:var(--safelight);
+    background:rgba(217,67,46,0.05);
+  }
+  .dropzone input{display:none;}
+  .dz-icon{width:34px;height:34px;margin:0 auto 12px;opacity:.7;}
+  .dz-title{font-family:var(--font-mono);font-size:13px;letter-spacing:.5px;color:var(--ink);}
+  .dz-sub{font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);margin-top:6px;}
+  .dz-sub b{color:var(--grease);font-weight:500;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-top:22px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--line-soft);
+    flex-wrap:wrap;
+  }
+  .toolbar .count{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--ink-dim);
+    letter-spacing:.5px;
+  }
+  .toolbar .count b{color:var(--ink);}
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap;}
+  button.btn{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.8px;
+    text-transform:uppercase;
+    padding:10px 16px;
+    border-radius:2px;
+    border:1px solid var(--line);
+    background:var(--bg-card);
+    color:var(--ink);
+    cursor:pointer;
+    transition:border-color .15s, background .15s, color .15s;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  button.btn:hover:not(:disabled){border-color:var(--ink-dim);}
+  button.btn:disabled{opacity:.4; cursor:not-allowed;}
+  button.btn.primary{background:var(--safelight); border-color:var(--safelight); color:#1a1410; font-weight:600;}
+  button.btn.primary:hover:not(:disabled){background:#e85940;}
+  button.btn.ghost{background:transparent;}
+  button.btn.danger:hover:not(:disabled){border-color:var(--safelight); color:var(--safelight);}
+
+  /* ---------- Contact sheet grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px,1fr));
+    gap:18px;
+    margin-top:22px;
+  }
+  .frame{
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    border-radius:2px;
+    overflow:hidden;
+    cursor:pointer;
+    transition:border-color .15s, background .15s, transform .1s;
+    position:relative;
+  }
+  .frame:hover{border-color:var(--ink-faint); background:var(--bg-card-hover);}
+  .frame.selected{border-color:var(--safelight);}
+  .sprockets{
+    display:flex;
+    justify-content:space-evenly;
+    padding:5px 8px;
+    background:#0f0d09;
+  }
+  .sprockets span{width:6px;height:6px;border-radius:50%;background:#332f24;}
+  .thumb-wrap{
+    aspect-ratio:4/3;
+    background:#0f0d09;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    position:relative;
+  }
+  .thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+  .thumb-wrap .video-badge{
+    position:absolute; top:6px; right:6px;
+    background:rgba(15,13,9,.8);
+    font-family:var(--font-mono);
+    font-size:9px;
+    letter-spacing:1px;
+    color:var(--grease);
+    padding:2px 6px;
+    border:1px solid var(--grease-dim);
+  }
+  .frame-info{padding:10px 12px 12px;}
+  .frame-no{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:1.5px;
+    color:var(--safelight);
+    margin-bottom:4px;
+  }
+  .frame-name{
+    font-size:12px;
+    color:var(--ink-dim);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .frame-title-preview{
+    font-size:12px;
+    color:var(--ink);
+    margin-top:6px;
+    line-height:1.4;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .status-badge{
+    font-family:var(--font-mono);
+    font-size:9px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    padding:2px 7px;
+    border-radius:2px;
+    display:inline-block;
+    margin-top:8px;
+  }
+  .status-pending{background:rgba(168,159,140,.12); color:var(--ink-faint); border:1px solid var(--line);}
+  .status-generating{background:rgba(232,184,75,.12); color:var(--grease); border:1px solid var(--grease-dim);}
+  .status-done{background:rgba(122,157,111,.12); color:var(--ok); border:1px solid #3d4d38;}
+  .status-error{background:rgba(217,67,46,.12); color:var(--safelight); border:1px solid var(--safelight-dim);}
+
+  .frame-x{
+    position:absolute; top:6px; left:6px;
+    width:20px;height:20px;
+    background:rgba(15,13,9,.85);
+    border:1px solid var(--line);
+    border-radius:50%;
+    color:var(--ink-dim);
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px;
+    z-index:2;
+    opacity:0;
+    transition:opacity .15s;
+  }
+  .frame:hover .frame-x{opacity:1;}
+  .frame-x:hover{border-color:var(--safelight); color:var(--safelight);}
+
+  .empty-state{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-faint);
+    font-family:var(--font-mono);
+    font-size:12px;
+  }
+
+  /* ---------- Side panel ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(10,9,6,.6);
+    z-index:40;
+    opacity:0; pointer-events:none;
+    transition:opacity .2s;
+  }
+  .overlay.open{opacity:1; pointer-events:auto;}
+  .panel{
+    position:fixed; top:0; right:0; bottom:0;
+    width:min(420px, 92vw);
+    background:var(--bg-panel);
+    border-left:1px solid var(--line);
+    z-index:41;
+    transform:translateX(100%);
+    transition:transform .25s ease;
+    display:flex;
+    flex-direction:column;
+    overflow-y:auto;
+  }
+  .panel.open{transform:translateX(0);}
+  .panel-head{
+    padding:20px 22px 14px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+  }
+  .panel-head .fno{font-family:var(--font-mono); font-size:11px; color:var(--safelight); letter-spacing:1.5px;}
+  .panel-head .fname{font-size:13px; color:var(--ink-dim); margin-top:4px; word-break:break-all;}
+  .panel-close{
+    background:none;border:none;color:var(--ink-dim);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;
+  }
+  .panel-close:hover{color:var(--ink);}
+  .panel-thumb{width:100%; aspect-ratio:4/3; object-fit:cover; border-bottom:1px solid var(--line);}
+  .panel-body{padding:20px 22px; display:flex; flex-direction:column; gap:18px;}
+  .field label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    display:flex;
+    justify-content:space-between;
+  }
+  .field textarea, .field select, .field input[type=text]{
+    width:100%;
+    margin-top:8px;
+    background:var(--bg-card);
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:13px;
+    padding:10px 12px;
+    border-radius:2px;
+    resize:vertical;
+  }
+  .field textarea{min-height:64px; line-height:1.5;}
+  .char-count{color:var(--ink-faint); font-weight:400; text-transform:none; letter-spacing:0;}
+  .char-count.warn{color:var(--safelight);}
+  .kw-chips{
+    display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;
+    padding:8px; border:1px solid var(--line); border-radius:2px; background:var(--bg-card);
+    min-height:44px;
+  }
+  .kw-chip{
+    font-family:var(--font-mono);
+    font-size:11px;
+    background:var(--bg-card-hover);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:3px 6px 3px 9px;
+    border-radius:2px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .kw-chip button{background:none;border:none;color:var(--ink-faint);cursor:pointer;font-size:12px;padding:0;}
+  .kw-chip button:hover{color:var(--safelight);}
+  .kw-input{
+    flex:1; min-width:80px; background:none; border:none; color:var(--ink);
+    font-family:var(--font-mono); font-size:11px; outline:none;
+  }
+  .panel-actions{display:flex; gap:10px; padding:16px 22px 22px; border-top:1px solid var(--line); margin-top:auto;}
+  .panel-actions .btn{flex:1; justify-content:center;}
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--bg-card); border:1px solid var(--line); color:var(--ink);
+    font-family:var(--font-mono); font-size:12px; letter-spacing:.5px;
+    padding:12px 20px; border-radius:2px; z-index:60;
+    opacity:0; transition:opacity .2s; pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  @media (max-width:600px){
+    .brand{flex-direction:column; align-items:flex-start; gap:6px;}
+    .brand .tagline{border-left:none; padding-left:0;}
+  }
+</style>
+</head>
+<body>
+
+<header class="app-head">
+  <div class="brand">
+    <div class="mark">AS<span>·</span>META</div>
+    <div class="tagline">Adobe Stock metadata generator</div>
+  </div>
+  <div class="head-status"><span class="dot"></span> siap generate title &amp; keyword</div>
+</header>
+
+<main>
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" multiple accept="image/*,video/*">
+    <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="#a89f8c" stroke-width="1.3">
+      <rect x="3" y="5" width="18" height="14" rx="1"/>
+      <circle cx="12" cy="12" r="3.2"/>
+      <path d="M8 5l1.5-2h5L16 5"/>
+    </svg>
+    <div class="dz-title">TARIK &amp; LEPAS FOTO / VIDEO DI SINI, ATAU KLIK UNTUK PILIH FILE</div>
+    <div class="dz-sub">JPG · PNG · WEBP · MP4 · MOV — diproses langsung di browser kamu, <b>tidak diupload ke server manapun</b></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="count"><b id="itemCount">0</b> frame dimuat &nbsp;·&nbsp; <span id="doneCount">0</span> siap export</div>
+    <div class="btn-row">
+      <button class="btn ghost danger" id="clearBtn">Hapus Semua</button>
+      <button class="btn" id="genAllBtn" disabled>▶ Generate Semua</button>
+      <button class="btn primary" id="exportBtn" disabled>⬇ Export CSV Adobe Stock</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty-state" id="emptyState">Belum ada frame. Upload foto atau video untuk mulai generate metadata.</div>
+</main>
+
+<div class="overlay" id="overlay"></div>
+<div class="panel" id="panel">
+  <div class="panel-head">
+    <div>
+      <div class="fno" id="pFno">FRM·000</div>
+      <div class="fname" id="pFname">-</div>
+    </div>
+    <button class="panel-close" id="panelClose">✕</button>
+  </div>
+  <img class="panel-thumb" id="pThumb" src="" alt="">
+  <div class="panel-body">
+    <div class="field">
+      <label>Title <span class="char-count" id="titleCount">0 / 200</span></label>
+      <textarea id="pTitle" placeholder="Judul akan muncul di sini setelah generate..."></textarea>
+    </div>
+    <div class="field">
+      <label>Keywords <span class="char-count" id="kwCount">0 keyword</span></label>
+      <div class="kw-chips" id="kwChips">
+        <input class="kw-input" id="kwAdd" placeholder="ketik keyword, tekan Enter">
+      </div>
+    </div>
+    <div class="field">
+      <label>Category (Adobe Stock)</label>
+      <select id="pCategory">
+        <option value="">— pilih kategori —</option>
+        <option>Animals</option><option>Buildings and Architecture</option><option>Business</option>
+        <option>Drinks</option><option>The Environment</option><option>States of Mind</option>
+        <option>Food</option><option>Graphic Resources</option><option>Hobbies and Leisure</option>
+        <option>Industry</option><option>Landscapes</option><option>Lifestyle</option>
+        <option>People</option><option>Plants and Flowers</option><option>Culture and Religion</option>
+        <option>Science</option><option>Social Issues</option><option>Sports</option>
+        <option>Technology</option><option>Transport</option><option>Travel</option>
+      </select>
+    </div>
+  </div>
+  <div class="panel-actions">
+    <button class="btn ghost" id="pRegen">↻ Regenerate</button>
+    <button class="btn primary" id="pSave">Simpan &amp; Tutup</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATEGORIES = ["Animals","Buildings and Architecture","Business","Drinks","The Environment","States of Mind","Food","Graphic Resources","Hobbies and Leisure","Industry","Landscapes","Lifestyle","People","Plants and Flowers","Culture and Religion","Science","Social Issues","Sports","Technology","Transport","Travel"];
+
+let items = [];
+let idCounter = 0;
+let selectedId = null;
+
+const grid = document.getElementById('grid');
+const emptyState = document.getElementById('emptyState');
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const itemCountEl = document.getElementById('itemCount');
+const doneCountEl = document.getElementById('doneCount');
+const genAllBtn = document.getElementById('genAllBtn');
+const exportBtn = document.getElementById('exportBtn');
+const clearBtn = document.getElementById('clearBtn');
+const overlay = document.getElementById('overlay');
+const panel = document.getElementById('panel');
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+// ---------- File intake ----------
+dropzone.addEventListener('click', ()=>fileInput.click());
+dropzone.addEventListener('dragover', e=>{e.preventDefault(); dropzone.classList.add('drag');});
+dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e=>{
+  e.preventDefault(); dropzone.classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e=>handleFiles(e.target.files));
+
+async function handleFiles(fileList){
+  const files = Array.from(fileList);
+  for(const file of files){
+    const isVideo = file.type.startsWith('video/');
+    const item = {
+      id: ++idCounter,
+      file,
+      filename: file.name,
+      isVideo,
+      thumb: null,
+      base64: null,
+      title: '',
+      keywords: [],
+      category: '',
+      status: 'pending' // pending | extracting | generating | done | error
+    };
+    items.push(item);
+    render();
+    try{
+      const dataUrl = isVideo ? await extractVideoFrame(file) : await resizeImageFile(file);
+      item.thumb = dataUrl;
+      item.base64 = dataUrl.split(',')[1];
+    }catch(err){
+      console.error(err);
+      item.status = 'error';
+      item.title = (err && err.message) ? err.message : 'Gagal membaca file media.';
+      showToast(item.title);
+    }
+    render();
+  }
+}
+
+function readFileAsDataURL(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(reader.result);
+    reader.onerror = ()=>reject(new Error('Gagal membaca file "' + file.name + '".'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function resizeImageFile(file){
+  const dataUrl = await readFileAsDataURL(file);
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        resolve(drawToCanvas(img, img.naturalWidth, img.naturalHeight));
+      }catch(err){ reject(err); }
+    };
+    img.onerror = ()=>reject(new Error('Gagal memuat gambar "' + file.name + '". Format mungkin tidak didukung.'));
+    img.src = dataUrl;
+  });
+}
+
+async function extractVideoFrame(file){
+  const dataUrl = await readFileAsDataURL(file);
+  return new Promise((resolve,reject)=>{
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+
+    const timeoutId = setTimeout(()=>{
+      cleanup();
+      reject(new Error('Timeout membaca video "' + file.name + '" (8 detik). Codec mungkin tidak didukung browser.'));
+    }, 8000);
+
+    function cleanup(){
+      clearTimeout(timeoutId);
+      video.removeEventListener('loadedmetadata', onMeta);
+      video.removeEventListener('seeked', onSeeked);
+      video.removeEventListener('error', onError);
+    }
+    function onMeta(){
+      video.currentTime = Math.min(1, (video.duration||2)/2);
+    }
+    function onSeeked(){
+      try{
+        const out = drawToCanvas(video, video.videoWidth, video.videoHeight);
+        cleanup();
+        resolve(out);
+      }catch(err){ cleanup(); reject(err); }
+    }
+    function onError(){
+      cleanup();
+      reject(new Error('Gagal membaca video "' + file.name + '". Format/codec mungkin tidak didukung browser.'));
+    }
+
+    video.addEventListener('loadedmetadata', onMeta);
+    video.addEventListener('seeked', onSeeked);
+    video.addEventListener('error', onError);
+    video.src = dataUrl;
+  });
+}
+
+function drawToCanvas(source, w, h){
+  const MAX = 1024;
+  let tw = w, th = h;
+  if(w > h && w > MAX){ tw = MAX; th = Math.round(h * (MAX/w)); }
+  else if(h > MAX){ th = MAX; tw = Math.round(w * (MAX/h)); }
+  const canvas = document.createElement('canvas');
+  canvas.width = tw; canvas.height = th;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(source, 0, 0, tw, th);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+// ---------- Rendering ----------
+function render(){
+  itemCountEl.textContent = items.length;
+  doneCountEl.textContent = items.filter(i=>i.status==='done').length;
+  emptyState.style.display = items.length ? 'none' : 'block';
+  genAllBtn.disabled = items.length === 0;
+  exportBtn.disabled = !items.some(i=>i.status==='done');
+  clearBtn.disabled = items.length === 0;
+
+  grid.innerHTML = '';
+  items.forEach((item, idx)=>{
+    const frame = document.createElement('div');
+    frame.className = 'frame' + (item.id===selectedId ? ' selected' : '');
+    frame.dataset.id = item.id;
+
+    const frameNo = 'FRM·' + String(idx+1).padStart(3,'0');
+    const statusLabel = {pending:'menunggu', extracting:'membaca file', generating:'generating…', done:'siap export', error:'error'}[item.status];
+
+    frame.innerHTML = `
+      <button class="frame-x" data-action="delete" data-id="${item.id}">✕</button>
+      <div class="sprockets">${Array(9).fill('<span></span>').join('')}</div>
+      <div class="thumb-wrap">
+        ${item.thumb ? `<img src="${item.thumb}">` : ''}
+        ${item.isVideo ? '<div class="video-badge">VIDEO</div>' : ''}
+      </div>
+      <div class="frame-info">
+        <div class="frame-no">${frameNo}</div>
+        <div class="frame-name" title="${escapeHtml(item.filename)}">${escapeHtml(item.filename)}</div>
+        ${item.title ? `<div class="frame-title-preview">${escapeHtml(item.title)}</div>` : ''}
+        <div class="status-badge status-${item.status}">${statusLabel}</div>
+      </div>
+    `;
+    frame.addEventListener('click', (e)=>{
+      if(e.target.closest('[data-action="delete"]')) return;
+      openPanel(item.id);
+    });
+    grid.appendChild(frame);
+  });
+
+  grid.querySelectorAll('[data-action="delete"]').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id = Number(btn.dataset.id);
+      items = items.filter(i=>i.id!==id);
+      if(selectedId===id) closePanel();
+      render();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str||'';
+  return d.innerHTML;
+}
+
+// ---------- AI generation ----------
+const SYSTEM_PROMPT = `Kamu adalah kontributor top-rated Adobe Stock dengan ribuan file terjual dan acceptance rate tinggi. Tugasmu: melihat satu gambar (foto asli atau frame dari video) lalu membuat metadata yang mengikuti standar terbaik Adobe Stock agar mudah ditemukan di pencarian dan lolos review.
+
+ATURAN TITLE:
+- Kalimat deskriptif alami, 70-200 karakter, dalam Bahasa Inggris.
+- Sebutkan subjek utama, aksi/pose, setting/lokasi, mood/warna jika relevan.
+- Jangan keyword stuffing, jangan ALL CAPS, jangan pakai merek/brand/nama tempat spesifik yang bisa melanggar trademark, jangan sebut merek kamera.
+- Hindari kata generik kosong seperti "beautiful image of" di awal kalimat.
+
+ATURAN KEYWORDS:
+- 35-49 keyword, urutan dari paling relevan/spesifik ke paling umum.
+- Campuran kata tunggal dan frasa pendek (2 kata), mencakup: subjek utama, aksi, konsep/emosi, warna dominan, komposisi (misal "copy space", "close-up"), setting/lokasi jenis, waktu/musim jika terlihat, jumlah subjek, kemungkinan use-case (misal "banner", "background", "template", "advertising"), gaya visual.
+- Tidak ada duplikat, tidak ada merek/nama orang terkenal, tidak menyesatkan (jangan sebut sesuatu yang tidak ada di gambar).
+
+Balas HANYA dengan JSON valid tanpa markdown code fence, format persis:
+{"title":"...","keywords":["kw1","kw2", ...],"category":"salah satu dari daftar kategori Adobe Stock yang paling cocok"}
+
+Daftar kategori valid: ${CATEGORIES.join(', ')}.`;
+
+function timeoutPromise(ms, message){
+  return new Promise((_, reject)=>{
+    setTimeout(()=>{
+      const err = new Error(message);
+      err.name = 'TimeoutError';
+      reject(err);
+    }, ms);
+  });
+}
+
+async function generateMetadata(item, attempt=1){
+  item.status = 'generating';
+  render();
+  if(item.id===selectedId) syncPanelStatus();
+
+  try{
+    const fetchPromise = fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: item.base64 } },
+            { type: "text", text: item.isVideo
+              ? "Ini adalah frame yang diambil dari sebuah video stock footage. Buatkan title dan keywords untuk video ini berdasarkan frame ini."
+              : "Buatkan title dan keywords Adobe Stock untuk foto ini." }
+          ]
+        }]
+      })
+    });
+
+    const response = await Promise.race([
+      fetchPromise,
+      timeoutPromise(30000, 'Timeout 30 detik untuk "' + item.filename + '".')
+    ]);
+
+    if(response.status === 429 && attempt <= 4){
+      const waitMs = attempt * 1500;
+      await new Promise(r=>setTimeout(r, waitMs));
+      return generateMetadata(item, attempt+1);
+    }
+
+    const data = await response.json();
+    const textBlock = (data.content||[]).find(b=>b.type==='text');
+    if(!textBlock) throw new Error('Tidak ada respons teks dari model.');
+    let clean = textBlock.text.trim().replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+    const parsed = JSON.parse(clean);
+    item.title = parsed.title || '';
+    item.keywords = Array.isArray(parsed.keywords) ? parsed.keywords.slice(0,49) : [];
+    item.category = CATEGORIES.includes(parsed.category) ? parsed.category : '';
+    item.status = 'done';
+  }catch(err){
+    console.error(err);
+    if(err.name === 'TimeoutError' && attempt <= 2){
+      showToast('Timeout, mencoba ulang ' + item.filename + '…');
+      return generateMetadata(item, attempt+1);
+    }
+    item.status = 'error';
+    showToast(err.message || ('Gagal generate untuk ' + item.filename));
+  }
+  render();
+  if(item.id===selectedId) fillPanel(item);
+}
+
+genAllBtn.addEventListener('click', async ()=>{
+  genAllBtn.disabled = true;
+  const pending = items.filter(i=>i.status==='pending' || i.status==='error');
+  const CONCURRENCY = 4;
+  let idx = 0;
+  async function worker(){
+    while(idx < pending.length){
+      const item = pending[idx++];
+      if(!item.base64) continue;
+      await generateMetadata(item);
+    }
+  }
+  await Promise.all(Array(Math.min(CONCURRENCY,pending.length)).fill(0).map(worker));
+  genAllBtn.disabled = false;
+  showToast('Generate selesai.');
+});
+
+// ---------- Side panel ----------
+function openPanel(id){
+  selectedId = id;
+  const item = items.find(i=>i.id===id);
+  fillPanel(item);
+  panel.classList.add('open');
+  overlay.classList.add('open');
+  render();
+}
+function closePanel(){
+  panel.classList.remove('open');
+  overlay.classList.remove('open');
+  selectedId = null;
+  render();
+}
+document.getElementById('panelClose').addEventListener('click', ()=>{ saveCurrentPanel(); closePanel(); });
+overlay.addEventListener('click', ()=>{ saveCurrentPanel(); closePanel(); });
+
+function fillPanel(item){
+  const idx = items.findIndex(i=>i.id===item.id);
+  document.getElementById('pFno').textContent = 'FRM·' + String(idx+1).padStart(3,'0');
+  document.getElementById('pFname').textContent = item.filename;
+  document.getElementById('pThumb').src = item.thumb || '';
+  document.getElementById('pTitle').value = item.title || '';
+  document.getElementById('pCategory').value = item.category || '';
+  renderChips(item.keywords || []);
+  updateTitleCount();
+  updateKwCount();
+  syncPanelStatus();
+}
+
+function syncPanelStatus(){
+  const item = items.find(i=>i.id===selectedId);
+  const regenBtn = document.getElementById('pRegen');
+  regenBtn.textContent = (item && item.status==='generating') ? '⏳ Generating…' : '↻ Regenerate';
+  regenBtn.disabled = item && item.status==='generating';
+}
+
+function renderChips(keywords){
+  const wrap = document.getElementById('kwChips');
+  wrap.querySelectorAll('.kw-chip').forEach(c=>c.remove());
+  const input = document.getElementById('kwAdd');
+  keywords.forEach(kw=>{
+    const chip = document.createElement('span');
+    chip.className = 'kw-chip';
+    chip.innerHTML = `${escapeHtml(kw)} <button data-kw="${escapeHtml(kw)}">✕</button>`;
+    wrap.insertBefore(chip, input);
+  });
+  wrap.querySelectorAll('.kw-chip button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const item = items.find(i=>i.id===selectedId);
+      item.keywords = item.keywords.filter(k=>k!==btn.dataset.kw);
+      renderChips(item.keywords);
+      updateKwCount();
+    });
+  });
+}
+
+document.getElementById('kwAdd').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if(!val) return;
+    const item = items.find(i=>i.id===selectedId);
+    if(!item.keywords.includes(val)) item.keywords.push(val);
+    e.target.value = '';
+    renderChips(item.keywords);
+    updateKwCount();
+  }
+});
+
+document.getElementById('pTitle').addEventListener('input', updateTitleCount);
+function updateTitleCount(){
+  const val = document.getElementById('pTitle').value;
+  const el = document.getElementById('titleCount');
+  el.textContent = val.length + ' / 200';
+  el.classList.toggle('warn', val.length > 200);
+}
+function updateKwCount(){
+  const item = items.find(i=>i.id===selectedId);
+  document.getElementById('kwCount').textContent = (item ? item.keywords.length : 0) + ' keyword';
+}
+
+document.getElementById('pRegen').addEventListener('click', ()=>{
+  const item = items.find(i=>i.id===selectedId);
+  if(item && item.base64) generateMetadata(item);
+});
+
+function saveCurrentPanel(){
+  const item = items.find(i=>i.id===selectedId);
+  if(!item) return;
+  item.title = document.getElementById('pTitle').value.trim();
+  item.category = document.getElementById('pCategory').value;
+  if(item.status==='pending' || item.status==='error'){
+    if(item.title && item.keywords.length) item.status='done';
+  }
+}
+document.getElementById('pSave').addEventListener('click', ()=>{ saveCurrentPanel(); closePanel(); showToast('Perubahan disimpan.'); });
+
+// ---------- Clear all ----------
+clearBtn.addEventListener('click', ()=>{
+  if(!items.length) return;
+  if(confirm('Hapus semua frame yang sudah dimuat?')){
+    items = [];
+    closePanel();
+    render();
+  }
+});
+
+// ---------- CSV export ----------
+exportBtn.addEventListener('click', ()=>{
+  const ready = items.filter(i=>i.status==='done');
+  if(!ready.length){ showToast('Belum ada frame yang siap export.'); return; }
+  const rows = [['Filename','Title','Keywords','Category','Releases']];
+  ready.forEach(item=>{
+    rows.push([
+      item.filename,
+      item.title.replace(/"/g,'""'),
+      item.keywords.join(', ').replace(/"/g,'""'),
+      item.category || '',
+      ''
+    ]);
+  });
+  const csv = rows.map(r => r.map(f => `"${f}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'adobe-stock-metadata.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('CSV berhasil diexport — ' + ready.length + ' baris.');
+});
+
+render();
+</script>
+</body>
+</html>
